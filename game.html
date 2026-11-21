@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>时空跃动</title>
+<style>
+/* ===== 外壳加载页：视觉与游戏内 PX_BOOT 下载页保持一致 ===== */
+:root { --rk-vw: 100vw; --rk-vh: 100vh; --px-font: 'SpaceTime Pixel UI', ui-monospace, monospace; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
+#px-boot {
+  position: fixed; inset: 0; z-index: 99999;
+  display: flex; align-items: center; justify-content: center;
+  background:
+    radial-gradient(120% 90% at 50% 42%, rgba(20, 46, 54, .55) 0%, rgba(4, 7, 12, 0) 62%),
+    #04070c;
+  color: #ECF7FA; font-family: var(--px-font);
+  opacity: 1; visibility: visible; overflow: hidden;
+  transition: opacity .35s ease, visibility .35s ease;
+}
+#px-boot::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(67, 226, 206, .05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(67, 226, 206, .05) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(75% 65% at 50% 45%, #000 0%, transparent 78%);
+  -webkit-mask-image: radial-gradient(75% 65% at 50% 45%, #000 0%, transparent 78%);
+}
+.px-boot-core {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center;
+  transform: translateY(calc(var(--rk-vh) * -0.02)); text-align: center;
+}
+.px-boot-title {
+  font-size: clamp(34px, calc(var(--rk-vw) * 0.062), 66px);
+  letter-spacing: .2em; text-indent: .2em; line-height: 1.1; color: #ECF7FA;
+  text-shadow: 4px 4px 0 rgba(0, 0, 0, .75);
+}
+.px-boot-sub {
+  margin-top: 12px; font-size: 11px; letter-spacing: .46em; text-indent: .46em;
+  color: #43E2CE; opacity: .8;
+}
+.px-boot-chips { display: flex; gap: 8px; margin-top: 26px; }
+.px-chip {
+  display: inline-block; padding: 5px 10px;
+  border: 1px solid #2A3945; background: rgba(255, 255, 255, .02);
+  color: #738B96; font-size: 10px; letter-spacing: .16em;
+  transition: color .2s, border-color .2s, background .2s;
+}
+.px-chip.on   { border-color: #43E2CE; color: #43E2CE; background: rgba(67, 226, 206, .10); }
+.px-chip.done { border-color: rgba(67, 226, 206, .55); background: rgba(67, 226, 206, .16); color: #9FF3E8; }
+.px-chip.fail { border-color: #7A3B3B; color: #DE8B8B; }
+.px-boot-foot {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
+  padding: 0 max(calc(var(--rk-vw) * 0.05), 20px) max(calc(var(--rk-vh) * 0.06), 26px);
+}
+.px-boot-line {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 16px; margin-bottom: 9px; font-size: 12px; letter-spacing: .08em; color: #AFC4CC;
+}
+.px-boot-line b { color: #43E2CE; font-weight: 400; }
+.px-boot-bar { height: 12px; padding: 2px; box-sizing: content-box; border: 2px solid #2A3945; background: #070C11; }
+.px-boot-bar > i {
+  display: block; height: 100%; width: 0; min-width: 6px;
+  background-image: repeating-linear-gradient(90deg, #43E2CE 0 6px, rgba(67, 226, 206, .16) 6px 9px);
+  background-size: 9px 100%;
+  transition: width .35s steps(8, end);
+  animation: px-bar-run .9s steps(1, end) infinite;
+}
+@keyframes px-bar-run { from { background-position: 0 0; } to { background-position: 9px 0; } }
+.px-boot-hint { margin-top: 9px; font-size: 10px; letter-spacing: .1em; color: #5E7480; min-height: 14px; }
+#stx-actions {
+  margin-top: 18px; display: none; gap: 10px; justify-content: center; position: relative; z-index: 2;
+}
+#stx-actions button {
+  font-family: var(--px-font); font-size: 11px; letter-spacing: .12em;
+  padding: 8px 16px; color: #ECF7FA; background: #0C1A20;
+  border: 2px solid #2A3945; cursor: pointer;
+}
+#stx-actions button:hover { border-color: #43E2CE; color: #43E2CE; }
+@media (max-width: 560px) {
+  .px-boot-title { font-size: 40px; letter-spacing: .14em; text-indent: .14em; }
+  .px-boot-sub { font-size: 9px; letter-spacing: .3em; text-indent: .3em; }
+  .px-boot-line { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #px-boot, .px-boot-bar > i { transition: none; }
+  .px-boot-bar > i { animation: none; }
+}
+</style>
+</head>
+<body>
+<div id="px-boot" role="status" aria-live="polite">
+  <div class="px-boot-core">
+    <div class="px-boot-title">时空跃动</div>
+    <div class="px-boot-sub">SPACE TIME LEAP</div>
+    <div class="px-boot-chips">
+      <span class="px-chip" data-px="manifest">清单</span>
+      <span class="px-chip" data-px="module">模块</span>
+      <span class="px-chip" data-px="assemble">装配</span>
+    </div>
+    <div id="stx-actions">
+      <button id="stx-retry" type="button">重试</button>
+      <button id="stx-clear" type="button">清除本地缓存并重试</button>
+    </div>
+  </div>
+  <div class="px-boot-foot">
+    <div class="px-boot-line"><span id="px-boot-task">正在初始化…</span><b id="px-boot-pct">0%</b></div>
+    <div class="px-boot-bar"><i id="px-boot-fill"></i></div>
+    <div class="px-boot-hint" id="px-boot-hint">正在准备游戏文件，首次进入会自动缓存到本地</div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+ * 时空跃动 · 部署外壳（单文件）
+ *
+ * 职责：把发布在资源站点上的模块化游戏文件取回、缓存、装配、启动。
+ *
+ * 设计要点：
+ * 1. 外壳与游戏跑在同一文档。装配完成后用 document.open/write/close
+ *    原地重建文档，URL 与 origin 不变 —— 因此游戏自己的 rkResCache
+ *    （字库 / 图像 / 音频）继续命中本地缓存，不需要重新下载。
+ * 2. 游戏文件缓存在独立的 IndexedDB（stxBundleCache），与 rkResCache
+ *    完全隔离，避免污染或误删游戏资源。
+ * 3. manifest.json 强制 no-store，保证能感知版本更替；按每个文件的
+ *    内容哈希做增量更新，只下载变化的文件。
+ * 4. 版本更替是原子的：全部文件下载成功后才一次性提交新版本，
+ *    中途失败会整体回退到上一个完整版本，绝不混用新旧模块。
+ * 5. 装配时把 9 个主块模块拼进同一个 <script>，保持顶层作用域语义；
+ *    并把字库地址指向本资源站点，保证字体接口随发布一起可用。
+ * ===================================================================== */
+(function () {
+  'use strict';
+
+  /* ---- 资源配置：发布后由构建流程回填，末尾必须保留斜杠 ---- */
+  var ENDPOINT = 'https://a722fd3e57c2bdd36.app.workbuddy.host/';
+  var SHARE    = '?sharecode=I6EIJSRCGQ';   // 形如 '?sharecode=XXXX'，未启用访问控制时为空串
+
+  var DB_NAME = 'stxBundleCache';
+  var ST_FILES = 'files';           // key = path, value = { v, text }
+  var ST_META  = 'meta';            // key = 'manifest', value = 已提交的完整版本清单
+  var RESET_FLAG = 'stxreset';
+
+  var el = function (id) { return document.getElementById(id); };
+  var taskEl = el('px-boot-task'), pctEl = el('px-boot-pct'),
+      fillEl = el('px-boot-fill'), hintEl = el('px-boot-hint'),
+      actionsEl = el('stx-actions');
+
+  function setPct(n) {
+    n = Math.max(0, Math.min(100, Math.round(n)));
+    if (fillEl) fillEl.style.width = n + '%';
+    if (pctEl) pctEl.textContent = n + '%';
+  }
+  function setTask(t) { if (taskEl) taskEl.textContent = t; }
+  function setHint(t) { if (hintEl) hintEl.textContent = t; }
+  function mark(key, state) {
+    var chips = document.querySelectorAll('.px-chip');
+    for (var i = 0; i < chips.length; i++) {
+      if (chips[i].getAttribute('data-px') === key) {
+        chips[i].className = 'px-chip' + (state ? ' ' + state : ' on');
+      }
+    }
+  }
+  function showError(msg) {
+    setTask('启动失败'); mark('module', 'fail');
+    setHint(msg);
+    if (actionsEl) actionsEl.style.display = 'flex';
+    if (fillEl) fillEl.style.animation = 'none';
+    var retry = el('stx-retry'), clear = el('stx-clear');
+    if (retry) retry.onclick = function () { location.reload(); };
+    if (clear) clear.onclick = function () {
+      try { indexedDB.deleteDatabase(DB_NAME); } catch (e) {}
+      location.reload();
+    };
+  }
+
+  /* ---- URL 构造：每个请求都带 sharecode，manifest 另加时间戳防缓存 ---- */
+  function assetUrl(path, bust) {
+    var u = ENDPOINT + path + SHARE;
+    if (bust) u += (SHARE ? '&' : '?') + '_=' + Date.now();
+    return u;
+  }
+
+  /* ---- IndexedDB 封装 ---- */
+  var dbPromise = null;
+  function db() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise(function (resolve, reject) {
+      var req;
+      try { req = indexedDB.open(DB_NAME, 1); }
+      catch (e) { reject(e); return; }
+      req.onupgradeneeded = function () {
+        var d = req.result;
+        if (!d.objectStoreNames.contains(ST_FILES)) d.createObjectStore(ST_FILES);
+        if (!d.objectStoreNames.contains(ST_META)) d.createObjectStore(ST_META);
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+    return dbPromise;
+  }
+  function idbGet(store, key) {
+    return db().then(function (d) {
+      return new Promise(function (resolve, reject) {
+        var r = d.transaction(store, 'readonly').objectStore(store).get(key);
+        r.onsuccess = function () { resolve(r.result); };
+        r.onerror = function () { reject(r.error); };
+      });
+    });
+  }
+  function idbKeys(store) {
+    return db().then(function (d) {
+      return new Promise(function (resolve, reject) {
+        var r = d.transaction(store, 'readonly').objectStore(store).getAllKeys();
+        r.onsuccess = function () { resolve(r.result || []); };
+        r.onerror = function () { reject(r.error); };
+      });
+    });
+  }
+  function idbPutMany(store, entries) {
+    return db().then(function (d) {
+      return new Promise(function (resolve, reject) {
+        var tx = d.transaction(store, 'readwrite'), os = tx.objectStore(store);
+        for (var i = 0; i < entries.length; i++) os.put(entries[i][1], entries[i][0]);
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { reject(tx.error); };
+        tx.onabort = function () { reject(tx.error); };
+      });
+    });
+  }
+  /* 原子提交：文件 + 清单写进同一个事务，并清理已废弃的旧文件 */
+  function commit(manifest, texts) {
+    return db().then(function (d) {
+      return new Promise(function (resolve, reject) {
+        var tx = d.transaction([ST_FILES, ST_META], 'readwrite');
+        var files = tx.objectStore(ST_FILES), meta = tx.objectStore(ST_META);
+        var wanted = {};
+        for (var i = 0; i < manifest.files.length; i++) {
+          var f = manifest.files[i];
+          wanted[f.path] = true;
+          files.put({ v: f.v, text: texts[f.path] }, f.path);
+        }
+        var kr = files.getAllKeys();
+        kr.onsuccess = function () {
+          var keys = kr.result || [];
+          for (var j = 0; j < keys.length; j++) {
+            if (!wanted[keys[j]]) files.delete(keys[j]);
+          }
+        };
+        meta.put(manifest, 'manifest');
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { reject(tx.error); };
+        tx.onabort = function () { reject(tx.error); };
+      });
+    });
+  }
+
+  /* ---- 清单 ---- */
+  function fetchManifest() {
+    return fetch(assetUrl('manifest.json', true), { cache: 'no-store', credentials: 'omit' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('清单 HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (m) {
+        if (!m || m.format !== 1 || !m.files || !m.files.length || !m.mainOrder) {
+          throw new Error('清单格式不正确');
+        }
+        return m;
+      });
+  }
+  /* 检查本地是否拥有某个版本的全部文件，且哈希逐一匹配 */
+  function filesComplete(m) {
+    if (!m || !m.files) return Promise.resolve(false);
+    return db().then(function (d) {
+      return new Promise(function (resolve) {
+        var tx = d.transaction(ST_FILES, 'readonly'), os = tx.objectStore(ST_FILES);
+        var pending = m.files.length, ok = true;
+        if (!pending) { resolve(false); return; }
+        m.files.forEach(function (f) {
+          var r = os.get(f.path);
+          r.onsuccess = function () {
+            if (!r.result || r.result.v !== f.v || typeof r.result.text !== 'string') ok = false;
+            if (--pending === 0) resolve(ok);
+          };
+          r.onerror = function () { ok = false; if (--pending === 0) resolve(ok); };
+        });
+      });
+    });
+  }
+  /* 读出某个版本的全部文本 */
+  function readTexts(m) {
+    return db().then(function (d) {
+      return new Promise(function (resolve, reject) {
+        var tx = d.transaction(ST_FILES, 'readonly'), os = tx.objectStore(ST_FILES);
+        var out = {}, pending = m.files.length;
+        m.files.forEach(function (f) {
+          var r = os.get(f.path);
+          r.onsuccess = function () {
+            if (!r.result) { reject(new Error('缺少模块 ' + f.path)); return; }
+            out[f.path] = r.result.text;
+            if (--pending === 0) resolve(out);
+          };
+          r.onerror = function () { reject(r.error); };
+        });
+      });
+    });
+  }
+  /* 并发受限地下载所需文件，返回 { path: text }；进度按字节加权 */
+  function downloadNeeded(needs, onProgress) {
+    var total = 0, done = 0, texts = {}, failed = false;
+    needs.forEach(function (f) { total += Math.max(1, f.size || 1); });
+    var queue = needs.slice(0), LIMIT = 5, active = 0;
+    return new Promise(function (resolve, reject) {
+      if (!needs.length) { resolve(texts); return; }
+      function next() {
+        if (failed) return;
+        if (!queue.length && active === 0) { resolve(texts); return; }
+        while (active < LIMIT && queue.length) {
+          var f = queue.shift(); active++;
+          (function (f) {
+            fetch(assetUrl(f.path), { cache: 'no-store', credentials: 'omit' })
+              .then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.text();
+              })
+              .then(function (txt) {
+                texts[f.path] = txt;
+                done += Math.max(1, f.size || 1);
+                onProgress(total ? done / total : 1);
+                active--; next();
+              })
+              .catch(function (e) {
+                if (!failed) { failed = true; reject(new Error('模块 ' + f.path + '：' + e.message)); }
+              });
+          })(f);
+        }
+      }
+      next();
+    });
+  }
+
+  /* ---- 装配：把模块填回骨架，产出与原始单文件等价的 HTML ---- */
+  function assemble(m, texts) {
+    var html = texts['template.html'];
+    if (typeof html !== 'string') throw new Error('缺少 template.html');
+    // MAIN：9 段按 mainOrder 顺序拼进同一个 script；用空串拼接，保持字节级一致
+    var main = '';
+    for (var i = 0; i < m.mainOrder.length; i++) main += texts[m.mainOrder[i]] || '';
+    // 用函数形式替换，避免 JS 代码里的 $& / $' 被当成替换模式
+    html = html.replace('@@MOD:MAIN@@', function () { return main; });
+    m.files.forEach(function (f) {
+      if (f.slot === 'MAIN' || f.slot === 'TEMPLATE') return;
+      var token = '@@MOD:' + f.slot + '@@';
+      var txt = texts[f.path] || '';
+      // 93-bgm.js 内含 PX_ASSET；前置字库地址，指向本资源站点（字体与模块一起发布）
+      if (f.path === 'scripts/93-bgm.js') {
+        var fontUrl = assetUrl(m.font || 'fusion-pixel.woff2');
+        txt = 'window.PX_ASSET = { fontUrl: ' + JSON.stringify(fontUrl) + ', imageUrl: "", musicUrl: "" };\n' + txt;
+      }
+      html = html.split(token).join(txt);
+    });
+    if (html.indexOf('@@MOD:') >= 0) throw new Error('骨架存在未填充的占位符');
+    return html;
+  }
+  /* 原地重建文档：origin 不变 → rkResCache 继续命中 */
+  function launch(html) {
+    setPct(100);
+    setTask('游戏文件已就绪，正在启动');
+    setHint('正在进入游戏资源加载页');
+    mark('assemble', 'done');
+    document.open();
+    document.write(html);
+    document.close();
+  }
+
+  /* ---- 主流程 ---- */
+  function run() {
+    setPct(4); setTask('正在获取版本清单'); mark('manifest', 'on');
+    setHint('游戏文件已缓存到本地时不会重复下载，版本更新仅下载变化部分');
+
+    var local = null;
+    return idbGet(ST_META, 'manifest').catch(function () { return null; })
+      .then(function (m) { local = m || null; return fetchManifest(); })
+      .then(function (remote) {
+        mark('manifest', 'done');
+        setPct(10);
+        return filesComplete(local).then(function (localOK) {
+          if (localOK && local.version === remote.version) {
+            // 版本未变且本地齐全：零模块下载
+            setTask('本地缓存已是最新版本'); mark('module', 'done'); setPct(88);
+            return readTexts(remote).then(function (texts) { return { m: remote, texts: texts }; });
+          }
+          // 版本更替：逐个文件比对哈希，仅下载变化项
+          setTask(localOK ? '检测到新版本，正在更新模块' : '正在下载游戏模块');
+          mark('module', 'on');
+          var known = {};
+          if (localOK) {
+            local.files.forEach(function (f) { known[f.path] = f.v; });
+          }
+          return readCachedMatching(remote, localOK, known).then(function (cached) {
+            // 哈希未变的文件已在 cached 中，其余（含骨架与新增模块）都需要下载
+            var needs = remote.files.filter(function (f) { return !(f.path in cached); });
+            return downloadNeeded(needs, function (ratio) {
+              setPct(10 + ratio * 76);
+              setTask('正在获取游戏文件 ' + Math.round(ratio * 100) + '%');
+            }).then(function (fresh) {
+              var texts = {};
+              Object.keys(cached).forEach(function (k) { texts[k] = cached[k]; });
+              Object.keys(fresh).forEach(function (k) { texts[k] = fresh[k]; });
+              return commit(remote, texts).then(function () { return { m: remote, texts: texts }; });
+            });
+          });
+        });
+      })
+      .then(function (r) {
+        mark('module', 'done'); mark('assemble', 'on');
+        setPct(96); setTask('正在装配游戏');
+        var html = assemble(r.m, r.texts);
+        launch(html);
+      })
+      .catch(function (err) {
+        // 版本更替中途失败：整体回退到上一个完整版本，不混用新旧模块
+        if (local) {
+          return filesComplete(local).then(function (ok) {
+            if (!ok) throw err;
+            setHint('网络异常，已回退到本地缓存版本');
+            setTask('正在从本地缓存启动');
+            return readTexts(local).then(function (texts) {
+              mark('module', 'done'); mark('assemble', 'on');
+              launch(assemble(local, texts));
+            });
+          }).catch(function () { showError(err.message || String(err)); });
+        }
+        showError(err.message || String(err));
+      });
+  }
+
+  /* 复用本地中哈希匹配的文件文本 */
+  function readCachedMatching(m, localOK, known) {
+    if (!localOK) return Promise.resolve({});
+    return db().then(function (d) {
+      return new Promise(function (resolve) {
+        var tx = d.transaction(ST_FILES, 'readonly'), os = tx.objectStore(ST_FILES);
+        var out = {}, pending = m.files.length;
+        if (!pending) { resolve(out); return; }
+        m.files.forEach(function (f) {
+          if (known[f.path] !== f.v) { if (--pending === 0) resolve(out); return; }
+          var r = os.get(f.path);
+          r.onsuccess = function () {
+            if (r.result && r.result.v === f.v && typeof r.result.text === 'string') out[f.path] = r.result.text;
+            if (--pending === 0) resolve(out);
+          };
+          r.onerror = function () { if (--pending === 0) resolve(out); };
+        });
+      });
+    });
+  }
+
+  /* 支持 ?stxreset=1 强制清空本地游戏文件缓存（不动游戏资源缓存） */
+  var params = new URLSearchParams(location.search);
+  if (params.get(RESET_FLAG) === '1') {
+    try { indexedDB.deleteDatabase(DB_NAME); } catch (e) {}
+    setTimeout(function () { location.replace(location.pathname); }, 120);
+    return;
+  }
+  run();
+})();
+</script>
+</body>
+</html>
