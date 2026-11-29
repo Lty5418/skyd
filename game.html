@@ -5,72 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>时空跃动</title>
 <style>
-/* ===== 外壳加载页：视觉与游戏内 PX_BOOT 下载页保持一致 ===== */
+  /* ===== 外壳加载页：黑洞图背景 + 底部进度条（V20）===== */
 :root { --rk-vw: 100vw; --rk-vh: 100vh; --px-font: 'SpaceTime Pixel UI', ui-monospace, monospace; }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
 #px-boot {
   position: fixed; inset: 0; z-index: 99999;
-  display: flex; align-items: center; justify-content: center;
   background:
-    radial-gradient(120% 90% at 50% 42%, rgba(20, 46, 54, .55) 0%, rgba(4, 7, 12, 0) 62%),
+    linear-gradient(180deg, rgba(4,7,12,.15) 0%, rgba(4,7,12,0) 30%, rgba(4,7,12,0) 62%, rgba(4,7,12,.55) 100%),
+    url("https://a722fd3e57c2bdd36.app.workbuddy.host/bh_loading.webp?sharecode=I6EIJSRCGQ") center center / cover no-repeat,
     #04070c;
   color: #ECF7FA; font-family: var(--px-font);
   opacity: 1; visibility: visible; overflow: hidden;
   transition: opacity .35s ease, visibility .35s ease;
 }
-#px-boot::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image:
-    linear-gradient(rgba(67, 226, 206, .05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(67, 226, 206, .05) 1px, transparent 1px);
-  background-size: 40px 40px;
-  mask-image: radial-gradient(75% 65% at 50% 45%, #000 0%, transparent 78%);
-  -webkit-mask-image: radial-gradient(75% 65% at 50% 45%, #000 0%, transparent 78%);
-}
-.px-boot-core {
-  position: relative; z-index: 1;
-  display: flex; flex-direction: column; align-items: center;
-  transform: translateY(calc(var(--rk-vh) * -0.02)); text-align: center;
-}
-.px-boot-title {
-  font-size: clamp(34px, calc(var(--rk-vw) * 0.062), 66px);
-  letter-spacing: .2em; text-indent: .2em; line-height: 1.1; color: #ECF7FA;
-  text-shadow: 4px 4px 0 rgba(0, 0, 0, .75);
-}
-.px-boot-sub {
-  margin-top: 12px; font-size: 11px; letter-spacing: .46em; text-indent: .46em;
-  color: #43E2CE; opacity: .8;
-}
-.px-boot-chips { display: flex; gap: 8px; margin-top: 26px; }
-.px-chip {
-  display: inline-block; padding: 5px 10px;
-  border: 1px solid #2A3945; background: rgba(255, 255, 255, .02);
-  color: #738B96; font-size: 10px; letter-spacing: .16em;
-  transition: color .2s, border-color .2s, background .2s;
-}
-.px-chip.on   { border-color: #43E2CE; color: #43E2CE; background: rgba(67, 226, 206, .10); }
-.px-chip.done { border-color: rgba(67, 226, 206, .55); background: rgba(67, 226, 206, .16); color: #9FF3E8; }
-.px-chip.fail { border-color: #7A3B3B; color: #DE8B8B; }
+.px-boot-core { display: none; }
 .px-boot-foot {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
-  padding: 0 max(calc(var(--rk-vw) * 0.05), 20px) max(calc(var(--rk-vh) * 0.06), 26px);
+  padding: 0 max(calc(var(--rk-vw) * 0.05), 20px) max(calc(var(--rk-vh) * 0.055), 22px);
 }
-.px-boot-line {
-  display: flex; justify-content: space-between; align-items: baseline;
-  gap: 16px; margin-bottom: 9px; font-size: 12px; letter-spacing: .08em; color: #AFC4CC;
-}
-.px-boot-line b { color: #43E2CE; font-weight: 400; }
-.px-boot-bar { height: 12px; padding: 2px; box-sizing: content-box; border: 2px solid #2A3945; background: #070C11; }
+.px-boot-line { margin-bottom: 8px; font-size: 12px; letter-spacing: .08em; color: #CDE6EC; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+.px-boot-line b { color: #6FE3FF; font-weight: 400; }
+.px-boot-bar { height: 10px; padding: 2px; box-sizing: content-box; border: 1px solid rgba(111,227,255,.5); background: rgba(4,10,16,.75); }
 .px-boot-bar > i {
-  display: block; height: 100%; width: 0; min-width: 6px;
-  background-image: repeating-linear-gradient(90deg, #43E2CE 0 6px, rgba(67, 226, 206, .16) 6px 9px);
-  background-size: 9px 100%;
-  transition: width .35s steps(8, end);
-  animation: px-bar-run .9s steps(1, end) infinite;
+  display: block; height: 100%; width: 0; min-width: 5px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, #1E6F8C 0%, #5FD8F5 45%, #CFF7FF 100%);
+  background-size: 200% 100%;
+  box-shadow: 0 0 10px rgba(95,216,245,.5), inset 0 0 4px rgba(255,255,255,.3);
+  transition: width .7s cubic-bezier(.22,.61,.36,1);
+  animation: px-bar-flow 2.4s linear infinite;
 }
-@keyframes px-bar-run { from { background-position: 0 0; } to { background-position: 9px 0; } }
-.px-boot-hint { margin-top: 9px; font-size: 10px; letter-spacing: .1em; color: #5E7480; min-height: 14px; }
+@keyframes px-bar-flow { from { background-position: 200% 0; } to { background-position: 0 0; } }
+.px-boot-hint { display: none; }
 #stx-actions {
   margin-top: 18px; display: none; gap: 10px; justify-content: center; position: relative; z-index: 2;
 }
@@ -81,8 +48,6 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
 }
 #stx-actions button:hover { border-color: #43E2CE; color: #43E2CE; }
 @media (max-width: 560px) {
-  .px-boot-title { font-size: 40px; letter-spacing: .14em; text-indent: .14em; }
-  .px-boot-sub { font-size: 9px; letter-spacing: .3em; text-indent: .3em; }
   .px-boot-line { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -107,9 +72,9 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
     </div>
   </div>
   <div class="px-boot-foot">
-    <div class="px-boot-line"><span id="px-boot-task">正在初始化…</span><b id="px-boot-pct">0%</b></div>
+    <div class="px-boot-line"><span id="px-boot-task">正在下载资源</span> <b id="px-boot-pct">0%</b></div>
     <div class="px-boot-bar"><i id="px-boot-fill"></i></div>
-    <div class="px-boot-hint" id="px-boot-hint">正在准备游戏文件，首次进入会自动缓存到本地</div>
+    <div class="px-boot-hint" id="px-boot-hint"></div>
   </div>
 </div>
 
@@ -165,8 +130,8 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
     }
   }
   function showError(msg) {
-    setTask('启动失败'); mark('module', 'fail');
-    setHint(msg);
+    setTask('正在下载资源'); mark('module', 'fail');
+    setHint('');
     if (actionsEl) actionsEl.style.display = 'flex';
     if (fillEl) fillEl.style.animation = 'none';
     var retry = el('stx-retry'), clear = el('stx-clear');
@@ -369,8 +334,8 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
   /* 原地重建文档：origin 不变 → rkResCache 继续命中 */
   function launch(html) {
     setPct(100);
-    setTask('游戏文件已就绪，正在启动');
-    setHint('正在进入游戏资源加载页');
+    setTask('正在拼装资源');
+    setHint('');
     mark('assemble', 'done');
     document.open();
     document.write(html);
@@ -379,8 +344,8 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
 
   /* ---- 主流程 ---- */
   function run() {
-    setPct(4); setTask('正在获取版本清单'); mark('manifest', 'on');
-    setHint('游戏文件已缓存到本地时不会重复下载，版本更新仅下载变化部分');
+    setPct(4); setTask('正在下载资源'); mark('manifest', 'on');
+    setHint('');
 
     var local = null;
     return idbGet(ST_META, 'manifest').catch(function () { return null; })
@@ -391,11 +356,11 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
         return filesComplete(local).then(function (localOK) {
           if (localOK && local.version === remote.version) {
             // 版本未变且本地齐全：零模块下载
-            setTask('本地缓存已是最新版本'); mark('module', 'done'); setPct(88);
+            setTask('正在下载资源'); mark('module', 'done'); setPct(88);
             return readTexts(remote).then(function (texts) { return { m: remote, texts: texts }; });
           }
           // 版本更替：逐个文件比对哈希，仅下载变化项
-          setTask(localOK ? '检测到新版本，正在更新模块' : '正在下载游戏模块');
+          setTask('正在下载资源');
           mark('module', 'on');
           var known = {};
           if (localOK) {
@@ -406,7 +371,7 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
             var needs = remote.files.filter(function (f) { return !(f.path in cached); });
             return downloadNeeded(needs, function (ratio) {
               setPct(10 + ratio * 76);
-              setTask('正在获取游戏文件 ' + Math.round(ratio * 100) + '%');
+              setTask('正在下载资源');
             }).then(function (fresh) {
               var texts = {};
               Object.keys(cached).forEach(function (k) { texts[k] = cached[k]; });
@@ -418,7 +383,7 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
       })
       .then(function (r) {
         mark('module', 'done'); mark('assemble', 'on');
-        setPct(96); setTask('正在装配游戏');
+        setPct(96); setTask('正在拼装资源');
         var html = assemble(r.m, r.texts);
         launch(html);
       })
@@ -427,8 +392,7 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
         if (local) {
           return filesComplete(local).then(function (ok) {
             if (!ok) throw err;
-            setHint('网络异常，已回退到本地缓存版本');
-            setTask('正在从本地缓存启动');
+            setTask('正在下载资源');
             return readTexts(local).then(function (texts) {
               mark('module', 'done'); mark('assemble', 'on');
               launch(assemble(local, texts));
