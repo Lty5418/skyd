@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>时空跃动</title>
 <style>
-  /* ===== 外壳加载页：黑洞图背景 + 底部进度条（V20）===== */
+/* 加载页 */
 :root { --rk-vw: 100vw; --rk-vh: 100vh; --px-font: 'SpaceTime Pixel UI', ui-monospace, monospace; }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
@@ -18,13 +18,14 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
   color: #ECF7FA; font-family: var(--px-font);
   opacity: 1; visibility: visible; overflow: hidden;
   transition: opacity .35s ease, visibility .35s ease;
+  @media (prefers-reduced-motion: reduce) { transition: none; }
 }
 .px-boot-core { display: none; }
 .px-boot-foot {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
   padding: 0 max(calc(var(--rk-vw) * 0.05), 20px) max(calc(var(--rk-vh) * 0.055), 22px);
 }
-.px-boot-line { margin-bottom: 8px; font-size: 12px; letter-spacing: .08em; color: #CDE6EC; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+.px-boot-line { margin-bottom: 8px; font-size: 12px; letter-spacing: .08em; color: #CDE6EC; text-shadow: 0 1px 3px rgba(0,0,0,.9); @media (max-width: 560px) { font-size: 11px; } }
 .px-boot-line b { color: #6FE3FF; font-weight: 400; }
 .px-boot-bar { height: 10px; padding: 2px; box-sizing: content-box; border: 1px solid rgba(111,227,255,.5); background: rgba(4,10,16,.75); }
 .px-boot-bar > i {
@@ -35,6 +36,7 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
   box-shadow: 0 0 10px rgba(95,216,245,.5), inset 0 0 4px rgba(255,255,255,.3);
   transition: width .7s cubic-bezier(.22,.61,.36,1);
   animation: px-bar-flow 2.4s linear infinite;
+  @media (prefers-reduced-motion: reduce) { transition: none; animation: none; }
 }
 @keyframes px-bar-flow { from { background-position: 200% 0; } to { background-position: 0 0; } }
 .px-boot-hint { display: none; }
@@ -47,13 +49,6 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
   border: 2px solid #2A3945; cursor: pointer;
 }
 #stx-actions button:hover { border-color: #43E2CE; color: #43E2CE; }
-@media (max-width: 560px) {
-  .px-boot-line { font-size: 11px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  #px-boot, .px-boot-bar > i { transition: none; }
-  .px-boot-bar > i { animation: none; }
-}
 </style>
 </head>
 <body>
@@ -79,34 +74,15 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
 </div>
 
 <script>
-/* =====================================================================
- * 时空跃动 · 部署外壳（单文件）
- *
- * 职责：把发布在资源站点上的模块化游戏文件取回、缓存、装配、启动。
- *
- * 设计要点：
- * 1. 外壳与游戏跑在同一文档。装配完成后用 document.open/write/close
- *    原地重建文档，URL 与 origin 不变 —— 因此游戏自己的 rkResCache
- *    （字库 / 图像 / 音频）继续命中本地缓存，不需要重新下载。
- * 2. 游戏文件缓存在独立的 IndexedDB（stxBundleCache），与 rkResCache
- *    完全隔离，避免污染或误删游戏资源。
- * 3. manifest.json 强制 no-store，保证能感知版本更替；按每个文件的
- *    内容哈希做增量更新，只下载变化的文件。
- * 4. 版本更替是原子的：全部文件下载成功后才一次性提交新版本，
- *    中途失败会整体回退到上一个完整版本，绝不混用新旧模块。
- * 5. 装配时把 9 个主块模块拼进同一个 <script>，保持顶层作用域语义；
- *    并把字库地址指向本资源站点，保证字体接口随发布一起可用。
- * ===================================================================== */
 (function () {
   'use strict';
 
-  /* ---- 资源配置：发布后由构建流程回填，末尾必须保留斜杠 ---- */
   var ENDPOINT = 'https://a722fd3e57c2bdd36.app.workbuddy.host/';
-  var SHARE    = '?sharecode=I6EIJSRCGQ';   // 形如 '?sharecode=XXXX'，未启用访问控制时为空串
+  var SHARE    = '?sharecode=I6EIJSRCGQ';
 
   var DB_NAME = 'stxBundleCache';
-  var ST_FILES = 'files';           // key = path, value = { v, text }
-  var ST_META  = 'meta';            // key = 'manifest', value = 已提交的完整版本清单
+  var ST_FILES = 'files';
+  var ST_META  = 'meta';
   var RESET_FLAG = 'stxreset';
 
   var el = function (id) { return document.getElementById(id); };
@@ -142,14 +118,12 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
     };
   }
 
-  /* ---- URL 构造：每个请求都带 sharecode，manifest 另加时间戳防缓存 ---- */
   function assetUrl(path, bust) {
     var u = ENDPOINT + path + SHARE;
     if (bust) u += (SHARE ? '&' : '?') + '_=' + Date.now();
     return u;
   }
 
-  /* ---- IndexedDB 封装 ---- */
   var dbPromise = null;
   function db() {
     if (dbPromise) return dbPromise;
@@ -196,7 +170,6 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
       });
     });
   }
-  /* 原子提交：文件 + 清单写进同一个事务，并清理已废弃的旧文件 */
   function commit(manifest, texts) {
     return db().then(function (d) {
       return new Promise(function (resolve, reject) {
@@ -223,7 +196,7 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
     });
   }
 
-  /* ---- 清单 ---- */
+  /* 清单 */
   function fetchManifest() {
     return fetch(assetUrl('manifest.json', true), { cache: 'no-store', credentials: 'omit' })
       .then(function (r) {
@@ -237,7 +210,6 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
         return m;
       });
   }
-  /* 检查本地是否拥有某个版本的全部文件，且哈希逐一匹配 */
   function filesComplete(m) {
     if (!m || !m.files) return Promise.resolve(false);
     return db().then(function (d) {
@@ -256,7 +228,6 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
       });
     });
   }
-  /* 读出某个版本的全部文本 */
   function readTexts(m) {
     return db().then(function (d) {
       return new Promise(function (resolve, reject) {
@@ -274,7 +245,6 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
       });
     });
   }
-  /* 并发受限地下载所需文件，返回 { path: text }；进度按字节加权 */
   function downloadNeeded(needs, onProgress) {
     var total = 0, done = 0, texts = {}, failed = false;
     needs.forEach(function (f) { total += Math.max(1, f.size || 1); });
@@ -308,20 +278,17 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
     });
   }
 
-  /* ---- 装配：把模块填回骨架，产出与原始单文件等价的 HTML ---- */
+  /* 装配 */
   function assemble(m, texts) {
     var html = texts['template.html'];
     if (typeof html !== 'string') throw new Error('缺少 template.html');
-    // MAIN：9 段按 mainOrder 顺序拼进同一个 script；用空串拼接，保持字节级一致
     var main = '';
     for (var i = 0; i < m.mainOrder.length; i++) main += texts[m.mainOrder[i]] || '';
-    // 用函数形式替换，避免 JS 代码里的 $& / $' 被当成替换模式
     html = html.replace('@@MOD:MAIN@@', function () { return main; });
     m.files.forEach(function (f) {
       if (f.slot === 'MAIN' || f.slot === 'TEMPLATE') return;
       var token = '@@MOD:' + f.slot + '@@';
       var txt = texts[f.path] || '';
-      // 93-bgm.js 内含 PX_ASSET；前置字库地址，指向本资源站点（字体与模块一起发布）
       if (f.path === 'scripts/93-bgm.js') {
         var fontUrl = assetUrl(m.font || 'fusion-pixel.woff2');
         txt = 'window.PX_ASSET = { fontUrl: ' + JSON.stringify(fontUrl) + ', imageUrl: "", musicUrl: "" };\n' + txt;
@@ -331,7 +298,6 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
     if (html.indexOf('@@MOD:') >= 0) throw new Error('骨架存在未填充的占位符');
     return html;
   }
-  /* 原地重建文档：origin 不变 → rkResCache 继续命中 */
   function launch(html) {
     setPct(100);
     setTask('正在拼装资源');
@@ -342,7 +308,7 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
     document.close();
   }
 
-  /* ---- 主流程 ---- */
+  /* 主流程 */
   function run() {
     setPct(4); setTask('正在下载资源'); mark('manifest', 'on');
     setHint('');
@@ -355,11 +321,9 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
         setPct(10);
         return filesComplete(local).then(function (localOK) {
           if (localOK && local.version === remote.version) {
-            // 版本未变且本地齐全：零模块下载
             setTask('正在下载资源'); mark('module', 'done'); setPct(88);
             return readTexts(remote).then(function (texts) { return { m: remote, texts: texts }; });
           }
-          // 版本更替：逐个文件比对哈希，仅下载变化项
           setTask('正在下载资源');
           mark('module', 'on');
           var known = {};
@@ -367,7 +331,6 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
             local.files.forEach(function (f) { known[f.path] = f.v; });
           }
           return readCachedMatching(remote, localOK, known).then(function (cached) {
-            // 哈希未变的文件已在 cached 中，其余（含骨架与新增模块）都需要下载
             var needs = remote.files.filter(function (f) { return !(f.path in cached); });
             return downloadNeeded(needs, function (ratio) {
               setPct(10 + ratio * 76);
@@ -388,7 +351,6 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
         launch(html);
       })
       .catch(function (err) {
-        // 版本更替中途失败：整体回退到上一个完整版本，不混用新旧模块
         if (local) {
           return filesComplete(local).then(function (ok) {
             if (!ok) throw err;
@@ -403,7 +365,6 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
       });
   }
 
-  /* 复用本地中哈希匹配的文件文本 */
   function readCachedMatching(m, localOK, known) {
     if (!localOK) return Promise.resolve({});
     return db().then(function (d) {
@@ -424,7 +385,6 @@ html, body { width: 100%; height: 100%; background: #04070c; overflow: hidden; }
     });
   }
 
-  /* 支持 ?stxreset=1 强制清空本地游戏文件缓存（不动游戏资源缓存） */
   var params = new URLSearchParams(location.search);
   if (params.get(RESET_FLAG) === '1') {
     try { indexedDB.deleteDatabase(DB_NAME); } catch (e) {}
